@@ -12,57 +12,87 @@ final class CBP_Checkout_Fields {
         add_filter('woocommerce_checkout_fields', array( __CLASS__, 'apply_field_settings' ), 9999 );
 
         add_action('wp_enqueue_scripts', array( __CLASS__, 'enqueue_checkout_script' ));
+
+        add_filter('woocommerce_enable_order_notes_field',array( __CLASS__, 'control_order_notes_section' ),9999
+);
     }
 
-    public static function get_billing_fields() {
 
-        if ( ! function_exists( 'WC' ) ) {
-            return array();
-        }
+public static function get_billing_fields() {
 
-        $checkout = WC()->checkout();
-
-        if ( ! $checkout ) {
-            return array();
-        }
-
-        return $checkout->get_checkout_fields( 'billing' );
+    if ( ! function_exists( 'WC' ) || ! class_exists( 'WC_Checkout' ) ) {
+        return array();
     }
 
+    // جلوگیری از اعمال تنظیمات افزونه هنگام دریافت فهرست اصلی
+    remove_filter(
+        'woocommerce_checkout_fields',
+        array( __CLASS__, 'apply_field_settings' ),
+        9999
+    );
+
+    try {
+
+        $checkout = new WC_Checkout();
+        $all_fields = $checkout->get_checkout_fields();
+
+        $fields = $all_fields['billing'] ?? array();
+
+        // اضافه کردن توضیحات سفارش به فهرست قابل مدیریت
+        if ( isset( $all_fields['order']['order_comments'] ) ) {
+            $fields['order_comments'] = $all_fields['order']['order_comments'];
+        }
+
+    } finally {
+
+        add_filter(
+            'woocommerce_checkout_fields',
+            array( __CLASS__, 'apply_field_settings' ),
+            9999
+        );
+
+    }
+
+    return $fields;
+}
     
 public static function apply_field_settings( $fields ) {
 
     $settings = get_option( 'cbp_field_settings', array() );
 
-    if ( empty( $settings ) || ! isset( $fields['billing'] ) ) {
+    if ( empty( $settings ) ) {
         return $fields;
     }
 
+    $groups = array( 'billing', 'order' );
+
     foreach ( $settings as $key => $config ) {
 
-        if ( ! isset( $fields['billing'][ $key ] ) ) {
-            continue;
-        }
+        foreach ( $groups as $group ) {
 
-        if ( isset( $config['enabled'] ) && ! $config['enabled'] ) {
-            unset( $fields['billing'][ $key ] );
-            continue;
-        }
+            if ( ! isset( $fields[ $group ][ $key ] ) ) {
+                continue;
+            }
 
-        if ( isset( $config['label'] ) ) {
-            $fields['billing'][ $key ]['label'] =
-                sanitize_text_field( $config['label'] );
-        }
+            if ( isset( $config['enabled'] ) && ! $config['enabled'] ) {
+                unset( $fields[ $group ][ $key ] );
+                continue;
+            }
 
-        if ( isset( $config['required'] ) ) {
-            $fields['billing'][ $key ]['required'] =
-                (bool) $config['required'];
+            if ( isset( $config['label'] ) ) {
+                $fields[ $group ][ $key ]['label'] =
+                    sanitize_text_field( $config['label'] );
+            }
+
+            if ( isset( $config['required'] ) ) {
+                $fields[ $group ][ $key ]['required'] =
+                    (bool) $config['required'];
+            }
         }
     }
 
     return $fields;
 }
-
 
 public static function enqueue_checkout_script() {
 
@@ -195,4 +225,15 @@ JS;
     );
 }
 
+public static function control_order_notes_section( $enabled ) {
+
+    $settings = get_option( 'cbp_field_settings', array() );
+
+    if (isset( $settings['order_comments']['enabled'] ) &&! $settings['order_comments']['enabled'])
+    {
+        return false;
+    }
+
+    return $enabled;
+}
 }
