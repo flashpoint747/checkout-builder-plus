@@ -1,0 +1,50 @@
+.cbp-wrap {
+    direction: rtl;
+    margin: 25px 20px 0 0;
+}
+
+.cbp-header {
+    background: #fff;
+    padding: 20px 25px;
+    border: 1px solid #e2e4e7;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.cbp-header h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+}
+
+.cbp-header p {
+    color: #646970;
+    margin: 0;
+}
+
+.cbp-tabs {
+    display: flex;
+    gap: 5px;
+    border-bottom: 1px solid #dcdcde;
+    margin-bottom: 20px;
+}
+
+.cbp-tab {
+    padding: 12px 20px;
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-bottom: none;
+    border-radius: 5px 5px 0 0;
+    cursor: pointer;
+}
+
+.cbp-tab.active {
+    background: #104638;
+    color: #fff;
+}
+
+.cbp-content {
+    background: #fff;
+    padding: 25px;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+}
